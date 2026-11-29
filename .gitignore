@@ -1,0 +1,11 @@
+.env
+*.db
+*.sqlite3
+.dev_email_outbox.jsonl
+__pycache__/
+*.pyc
+.pytest_cache/
+uploads/
+node_modules/
+dist/
+.venv/

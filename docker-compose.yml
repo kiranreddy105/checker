@@ -1,0 +1,57 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: scribeguard
+      POSTGRES_USER: scribeguard
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-scribeguard_dev_pass}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scribeguard"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://scribeguard:${POSTGRES_PASSWORD:-scribeguard_dev_pass}@postgres:5432/scribeguard
+      REDIS_URL: redis://redis:6379/0
+      UPLOAD_DIR: /app/uploads
+      ENVIRONMENT: production
+      DEBUG: "false"
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    volumes:
+      - upload_data:/app/uploads
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+
+volumes:
+  pg_data:
+  upload_data:
